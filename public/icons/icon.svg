@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <radialGradient id="bg-glow" cx="50%" cy="42%" r="58%">
+      <stop offset="0%" stop-color="#312E81" stop-opacity="0.45"/>
+      <stop offset="60%" stop-color="#111116" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#09090B"/>
+    </radialGradient>
+    <linearGradient id="moon-grad" x1="160" y1="120" x2="360" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0E7FF"/>
+      <stop offset="55%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <radialGradient id="star-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#09090B"/>
+  <rect width="512" height="512" rx="112" fill="url(#bg-glow)"/>
+  <circle cx="256" cy="256" r="168" stroke="#27272A" stroke-width="2" stroke-opacity="0.7"/>
+  <circle cx="256" cy="256" r="128" stroke="#818CF8" stroke-width="1.5" stroke-opacity="0.22" stroke-dasharray="4 10"/>
+  <path d="M294 146C231 154 182 208 182 273C182 344 239 401 310 401C336 401 360 393 380 380C342 384 307 368 286 338C257 297 265 240 304 209C320 196 339 189 359 188C341 163 319 149 294 146Z" fill="url(#moon-grad)"/>
+  <circle cx="338" cy="222" r="24" fill="url(#star-glow)" opacity="0.6"/>
+  <path d="M338 206L341.8 218.2L354 222L341.8 225.8L338 238L334.2 225.8L322 222L334.2 218.2L338 206Z" fill="#FDE68A"/>
+</svg>

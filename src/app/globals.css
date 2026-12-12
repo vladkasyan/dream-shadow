@@ -1,0 +1,71 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --bg-obsidian: #09090b;
+  --surface-card: #18181b;
+  --border-subtle: #27272a;
+  --accent-indigo: #818cf8;
+  --accent-gold: #f59e0b;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  background-color: #09090b;
+  color: #f4f4f5;
+  overscroll-behavior-y: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Safe area helpers for iOS PWA (black-translucent status bar + home indicator) */
+.pt-safe {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.pb-nav-safe {
+  padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+}
+
+/* Ambient midnight glow */
+.midnight-ambient {
+  background-image:
+    radial-gradient(60% 40% at 50% 0%, rgba(129, 140, 248, 0.12) 0%, rgba(9, 9, 11, 0) 70%),
+    radial-gradient(45% 30% at 85% 90%, rgba(245, 158, 11, 0.05) 0%, rgba(9, 9, 11, 0) 70%);
+}
+
+/* Subtle glass card */
+.glass-nav {
+  background: rgba(9, 9, 11, 0.84);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+/* Custom dark scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #09090b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
+}
