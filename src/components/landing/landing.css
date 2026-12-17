@@ -1605,7 +1605,7 @@ section.ds-block {
 
 @media (max-width: 819px) {
   .ds-bento-card {
-    min-height: 370px;
+    min-height: 390px;
     padding: 24px;
   }
 }
@@ -1765,6 +1765,9 @@ section.ds-block {
   margin-top: 3px;
   font-size: 13px;
   color: var(--ds-ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ds-bar-tag {
@@ -1897,7 +1900,14 @@ section.ds-block {
   display: flex;
   align-items: center;
   gap: 14px;
+  flex: 1;
   min-width: 0;
+}
+
+.ds-zip-pill-left > div {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .ds-zip-ico-box {
@@ -1945,6 +1955,24 @@ section.ds-block {
 .ds-zip-badge.is-shown {
   opacity: 1;
   transform: scale(1);
+}
+
+@media (max-width: 520px) {
+  .ds-bento-zip {
+    padding-top: 20px;
+  }
+  .ds-zip-files {
+    margin-bottom: 16px;
+  }
+  .ds-zip-archive-pill {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 14px 16px;
+  }
+  .ds-zip-badge {
+    align-self: flex-end;
+  }
 }
 
 /* Bento scene 3: Wide tilted edge-bleed pills with indigo/gold wave */
@@ -2083,6 +2111,7 @@ section.ds-block {
 .ds-lang-chips-row {
   margin-top: 14px;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
