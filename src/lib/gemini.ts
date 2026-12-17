@@ -5,12 +5,16 @@ import {
   type GenerateContentResponse,
 } from "@google/genai";
 
-export const DEFAULT_PRIMARY_MODEL = "gemini-3.5-flash-lite";
-export const DEFAULT_FALLBACK_MODEL = "gemini-3.1-flash-lite";
-export const DEFAULT_TERTIARY_MODEL = "gemini-3.5-flash";
+export const DEFAULT_PRIMARY_MODEL = "gemini-3.1-flash-lite";
+export const DEFAULT_MODEL_CHAIN = [
+  "gemini-3.1-flash-lite", // 1) Primary (500 RPD)
+  "gemini-3.5-flash-lite", // 2) First fallback (500 RPD)
+  "gemini-3.8-flash", // 3) Emergency fallback (20 RPD)
+  "gemini-4-hydrogen", // 4) Emergency fallback (20 RPD)
+] as const;
 
 export const PER_ATTEMPT_TIMEOUT_MS = 12_000;
-export const FAILOVER_DELAY_MS = 400;
+export const FAILOVER_DELAY_MS = 300;
 export const TOTAL_TIME_BUDGET_MS = 50_000;
 
 export type GeminiErrorType =
@@ -67,12 +71,25 @@ export function resolveGeminiModels(): string[] {
     }
   }
 
-  const primary = process.env.GEMINI_MODEL?.trim() || DEFAULT_PRIMARY_MODEL;
-  const fallback =
-    process.env.GEMINI_FALLBACK_MODEL?.trim() || DEFAULT_FALLBACK_MODEL;
+  const envPrimary = process.env.GEMINI_MODEL?.trim();
+  const envFallback = process.env.GEMINI_FALLBACK_MODEL?.trim();
 
-  const candidates = [primary, fallback, DEFAULT_TERTIARY_MODEL].filter(Boolean);
-  return Array.from(new Set(candidates));
+  // If GEMINI_MODEL is explicitly set to gemini-3.5-flash-lite, keep gemini-3.1-flash-lite first
+  // so 3.5-flash-lite stays as fallback #1 instead of causing 503/504 stalls on attempt 1.
+  const ordered: string[] = [];
+  if (envPrimary && envPrimary !== "gemini-3.5-flash-lite") {
+    ordered.push(envPrimary);
+  }
+  if (envFallback) {
+    if (ordered.length === 0) {
+      ordered.push(DEFAULT_PRIMARY_MODEL, envFallback);
+    } else {
+      ordered.push(envFallback);
+    }
+  }
+
+  ordered.push(...DEFAULT_MODEL_CHAIN);
+  return Array.from(new Set(ordered.filter(Boolean)));
 }
 
 export function logGeminiEvent(
@@ -272,9 +289,8 @@ export async function generateContentWithFailover(
 
   const models = resolveGeminiModels();
   const primaryModel = models[0] ?? DEFAULT_PRIMARY_MODEL;
-  // Max 1 attempt per distinct model; only allow 1 retry if a single model is configured
-  const attemptPlan =
-    models.length === 1 ? [models[0], models[0]] : models;
+  // Strictly max 1 attempt per model in the failover chain
+  const attemptPlan = models;
 
   const ai = new GoogleGenAI({ apiKey });
   const startedAt = Date.now();
