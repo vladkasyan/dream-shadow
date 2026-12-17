@@ -5,11 +5,14 @@ import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import "./landing.css";
+import { BentoDetails } from "./BentoDetails";
+import { FaqAccordion } from "./FaqAccordion";
 import {
   AnalysisFeatureDemo,
   ArchiveFeatureDemo,
   VoiceFeatureDemo,
 } from "./FeatureDemos";
+import { FloatingNav } from "./FloatingNav";
 import { PhoneMockup } from "./PhoneMockup";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -45,6 +48,17 @@ function ArrowIcon() {
   );
 }
 
+function LunarRings({ className }: { className: string }) {
+  return (
+    <div className={`ds-rings ${className}`} aria-hidden="true">
+      <span className="ds-ring ds-ring-1" />
+      <span className="ds-ring ds-ring-2" />
+      <span className="ds-ring ds-ring-3" />
+      <span className="ds-ring ds-ring-4" />
+    </div>
+  );
+}
+
 export function LandingExperience() {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const starsRef = useRef<HTMLDivElement | null>(null);
@@ -53,6 +67,7 @@ export function LandingExperience() {
   const phoneRef = useRef<HTMLDivElement | null>(null);
   const glareRef = useRef<HTMLDivElement | null>(null);
   const stageGlowRef = useRef<HTMLDivElement | null>(null);
+  const stageRingsRef = useRef<HTMLDivElement | null>(null);
   const scrollHintRef = useRef<HTMLDivElement | null>(null);
   const stageCtaRef = useRef<HTMLAnchorElement | null>(null);
   const tryHintRef = useRef<HTMLParagraphElement | null>(null);
@@ -80,7 +95,7 @@ export function LandingExperience() {
           clearProps: "filter",
         });
 
-        // Pinned scrubbed hero -> phone unfold -> glare sweep -> bottom CTA
+        // Pinned scrubbed hero -> text parallax fade -> phone rise -> rings & glare -> bottom CTA
         if (stageRef.current && phoneRef.current) {
           const phoneTl = gsap.timeline({
             scrollTrigger: {
@@ -116,16 +131,16 @@ export function LandingExperience() {
             .to(
               heroCopyRef.current,
               {
-                y: -90,
-                scale: 0.95,
+                y: -145,
+                scale: 0.93,
                 opacity: 0,
-                filter: "blur(6px)",
-                ease: "power1.inOut",
-                duration: 0.85,
+                filter: "blur(8px)",
+                ease: "power1.in",
+                duration: 0.78,
               },
               0
             )
-            .set(heroCopyRef.current, { pointerEvents: "none" }, 0.35)
+            .set(heroCopyRef.current, { pointerEvents: "none" }, 0.32)
             .to(scrollHintRef.current, { autoAlpha: 0, duration: 0.15 }, 0)
             .fromTo(
               tryHintRef.current,
@@ -152,8 +167,14 @@ export function LandingExperience() {
             .set(stageCtaRef.current, { pointerEvents: "auto" }, 0.85)
             .fromTo(
               stageGlowRef.current,
-              { opacity: 0.55, scale: 0.85 },
-              { opacity: 1, scale: 1.12, ease: "power1.inOut", duration: 1 },
+              { opacity: 0.5, scale: 0.84 },
+              { opacity: 1, scale: 1.14, ease: "power1.inOut", duration: 1 },
+              0
+            )
+            .fromTo(
+              stageRingsRef.current,
+              { opacity: 0.45, scale: 0.88 },
+              { opacity: 1, scale: 1.06, ease: "power1.inOut", duration: 1 },
               0
             )
             .fromTo(
@@ -190,13 +211,13 @@ export function LandingExperience() {
         gsap.utils.toArray<HTMLElement>(".ds-reveal").forEach((el) => {
           gsap.from(el, {
             opacity: 0,
-            y: 56,
+            y: 52,
             filter: "blur(10px)",
             duration: 1.05,
             ease: "power3.out",
             scrollTrigger: {
               trigger: el,
-              start: "top 82%",
+              start: "top 84%",
               once: true,
             },
             clearProps: "filter",
@@ -228,7 +249,7 @@ export function LandingExperience() {
   }, []);
 
   return (
-    <div ref={rootRef} className="ds-landing">
+    <div id="top" ref={rootRef} className="ds-landing">
       <div className="ds-stars" ref={starsRef} aria-hidden="true">
         {STAR_SEEDS.map((star, idx) => (
           <i
@@ -247,10 +268,15 @@ export function LandingExperience() {
       </div>
       <div className="ds-grain" aria-hidden="true" />
 
+      <FloatingNav />
+
       <main className="ds-main">
         {/* ============ HERO + PINNED PHONE STAGE ============ */}
         <div className="ds-stage" ref={stageRef}>
           <div className="ds-stage-glow" ref={stageGlowRef} aria-hidden="true" />
+          <div ref={stageRingsRef} className="ds-stage-rings-wrap" aria-hidden="true">
+            <LunarRings className="ds-stage-rings" />
+          </div>
 
           <div className="ds-hero-copy" ref={heroCopyRef}>
             <div className="ds-moon-wrap ds-hero-in">
@@ -327,9 +353,9 @@ export function LandingExperience() {
             <div className="ds-feature ds-reveal">
               <div className="ds-f-copy">
                 <p className="ds-f-num">01 — запис</p>
-                <h3>
+                <h2 className="ds-h2">
                   Голосом, поки <span className="ds-lora">не розчинився</span>
-                </h3>
+                </h2>
                 <p>
                   Сон живе в пам’яті хвилини після пробудження. Одна кнопка — і
                   ти просто розповідаєш його вголос, до трьох хвилин. Не треба
@@ -349,9 +375,9 @@ export function LandingExperience() {
             <div className="ds-feature ds-flip ds-reveal">
               <div className="ds-f-copy">
                 <p className="ds-f-num">02 — розбір</p>
-                <h3>
+                <h2 className="ds-h2">
                   Символи, архетипи, <span className="ds-lora">питання</span>
-                </h3>
+                </h2>
                 <p>
                   Жодних сонників у стилі «бачити поїзд — до дороги». Розбір
                   дивиться на твій сюжет очима Юнга і Фрейда: що означають
@@ -371,9 +397,9 @@ export function LandingExperience() {
             <div className="ds-feature ds-reveal">
               <div className="ds-f-copy">
                 <p className="ds-f-num">03 — архів</p>
-                <h3>
+                <h2 className="ds-h2">
                   Архів <span className="ds-lora">тільки у тебе</span>
-                </h3>
+                </h2>
                 <p>
                   Сни — це особисте. Тому архів живе локально у твоєму
                   браузері: без акаунта, без паролів і без серверів, де хтось
@@ -388,11 +414,14 @@ export function LandingExperience() {
           </div>
         </section>
 
+        {/* ============ BENTO «ДРІБНИЦІ» ============ */}
+        <BentoDetails />
+
         {/* ============ STEPS ============ */}
         <section className="ds-block">
           <div className="ds-wrap">
             <div className="ds-steps-head ds-reveal">
-              <h3>Як це працює</h3>
+              <h2 className="ds-h2">Як це працює</h2>
               <p>
                 Від подушки до розбору — менше хвилини. Найважче тут — не
                 заснути назад.
@@ -462,8 +491,12 @@ export function LandingExperience() {
           </div>
         </section>
 
-        {/* ============ FINALE ============ */}
+        {/* ============ FAQ PILLS ============ */}
+        <FaqAccordion />
+
+        {/* ============ RINGED FINALE ============ */}
         <section className="ds-finale ds-reveal">
+          <LunarRings className="ds-finale-rings" />
           <svg className="ds-moon" viewBox="0 0 100 100" aria-hidden="true">
             <path
               d="M70 6a44 44 0 1 0 24 62A35 35 0 0 1 70 6z"
@@ -472,11 +505,11 @@ export function LandingExperience() {
             <circle cx="80" cy="22" r="3.2" fill="#F59E0B" />
             <circle cx="90" cy="40" r="2" fill="#FBBF24" opacity=".8" />
           </svg>
-          <h3>
+          <h2 className="ds-h2 ds-finale-h2">
             Сон → розбір
             <br />
             за <span className="ds-lora">15 секунд</span>
-          </h3>
+          </h2>
           <p className="ds-f-sub">
             Наступний сон уже сьогодні вночі. Встигни його впіймати, поки він
             не розчинився.
