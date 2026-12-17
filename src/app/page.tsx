@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { BottomNav } from "@/components/BottomNav";
 import { DreamCardView } from "@/components/DreamCardView";
 import { JournalView } from "@/components/JournalView";
@@ -11,6 +11,7 @@ import {
 } from "@/components/RecordView";
 import type { RecordedAudio } from "@/hooks/useAudioRecorder";
 import { useDreamJournal } from "@/hooks/useDreamJournal";
+import { buildTextIdempotencyKey } from "@/lib/dedupe";
 import type { AppScreen, DreamAnalysis } from "@/types/dream";
 
 export default function HomePage() {
@@ -37,6 +38,7 @@ export default function HomePage() {
   const [pendingRetryAudio, setPendingRetryAudio] =
     useState<RecordedAudio | null>(null);
   const [apiError, setApiError] = useState<ApiErrorState | null>(null);
+  const isSubmittingRef = useRef(false);
 
   const activeDream = selectedDreamId
     ? dreams.find((item) => item.id === selectedDreamId)
@@ -45,8 +47,18 @@ export default function HomePage() {
   const analyzeFormData = useCallback(
     async (
       formData: FormData,
-      meta: { inputMode: "voice" | "text"; durationSec?: number }
+      meta: {
+        inputMode: "voice" | "text";
+        durationSec?: number;
+        idempotencyKey: string;
+        sourceText?: string;
+      }
     ): Promise<SubmitResult> => {
+      if (isSubmittingRef.current) {
+        return { ok: false, code: "IN_FLIGHT" };
+      }
+
+      isSubmittingRef.current = true;
       setApiError(null);
       setAnalyzingMode(meta.inputMode);
       setIsAnalyzing(true);
@@ -54,16 +66,19 @@ export default function HomePage() {
       try {
         const response = await fetch("/api/analyze-dream", {
           method: "POST",
+          headers: {
+            "X-Idempotency-Key": meta.idempotencyKey,
+          },
           body: formData,
         });
 
         let payload:
-          | (DreamAnalysis & { error?: string; code?: string })
-          | { error?: string; code?: string };
+          | (DreamAnalysis & { error?: string; code?: string; retryable?: boolean })
+          | { error?: string; code?: string; retryable?: boolean };
         try {
           payload = (await response.json()) as
             | DreamAnalysis
-            | { error?: string; code?: string };
+            | { error?: string; code?: string; retryable?: boolean };
         } catch {
           payload = {};
         }
@@ -75,11 +90,15 @@ export default function HomePage() {
           const isNoSpeech = payloadCode === "NO_SPEECH";
           const errorCode: ApiErrorState["code"] = isNoSpeech
             ? "NO_SPEECH"
-            : response.status === 429
-              ? "RATE_LIMIT"
-              : response.status === 401
-                ? "AUTH_FAILED"
-                : "GENERIC";
+            : payloadCode === "SERVICE_UNAVAILABLE" || response.status === 503
+              ? "SERVICE_UNAVAILABLE"
+              : payloadCode === "TIMEOUT" || response.status === 504
+                ? "TIMEOUT"
+                : payloadCode === "RATE_LIMIT" || response.status === 429
+                  ? "RATE_LIMIT"
+                  : payloadCode === "AUTH_FAILED" || response.status === 401
+                    ? "AUTH_FAILED"
+                    : "GENERIC";
 
           setApiError({
             code: errorCode,
@@ -103,6 +122,7 @@ export default function HomePage() {
         });
         return { ok: false, code: "NETWORK_ERROR" };
       } finally {
+        isSubmittingRef.current = false;
         setIsAnalyzing(false);
       }
     },
@@ -123,11 +143,12 @@ export default function HomePage() {
       const result = await analyzeFormData(formData, {
         inputMode: "voice",
         durationSec: recorded.durationSec,
+        idempotencyKey: recorded.idempotencyKey,
       });
 
       if (result.ok || result.code === "NO_SPEECH") {
         setPendingRetryAudio(null);
-      } else {
+      } else if (result.code !== "IN_FLIGHT") {
         setPendingRetryAudio(recorded);
       }
 
@@ -143,6 +164,8 @@ export default function HomePage() {
 
       const result = await analyzeFormData(formData, {
         inputMode: "text",
+        idempotencyKey: buildTextIdempotencyKey(text),
+        sourceText: text,
       });
 
       if (result.ok) {

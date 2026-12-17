@@ -149,9 +149,15 @@ export interface Translations {
   errors: {
     noSpeech: string;
     networkSaved: string;
+    serviceUnavailable: string;
+    timeout: string;
     analyzeFailed: string;
     rateLimit: string;
     authFailed: string;
+  };
+  inAppBanner: {
+    message: string;
+    dismissAria: string;
   };
 }
 
@@ -307,10 +313,19 @@ export const TRANSLATIONS: Record<UiLang, Translations> = {
       noSpeech: "Не почув мови, спробуй ще раз",
       networkSaved:
         "Помилка з'єднання. Перевір інтернет і спробуй ще раз — твій сон збережено.",
+      serviceUnavailable:
+        "AI-сервіс тимчасово перевантажений. Спробуй ще раз за кілька секунд — твій сон збережено.",
+      timeout:
+        "AI-сервіс відповідав занадто довго. Спробуй ще раз — твій сон збережено.",
       analyzeFailed: "Не вдалося проаналізувати сон. Спробуй ще раз.",
       rateLimit:
         "Перевищено ліміт запитів Gemini API. Зачекай хвилину й спробуй знову.",
       authFailed: "Помилка ключа Gemini API. Перевір налаштування сервера.",
+    },
+    inAppBanner: {
+      message:
+        "Відкрий у Safari (··· → Відкрити в браузері), щоб сни збереглися в архіві, а мікрофон працював стабільно.",
+      dismissAria: "Закрити підказку",
     },
   },
   en: {
@@ -464,9 +479,18 @@ export const TRANSLATIONS: Record<UiLang, Translations> = {
       noSpeech: "No speech detected, please try again",
       networkSaved:
         "Connection error. Check your internet and try again — your dream is saved.",
+      serviceUnavailable:
+        "AI service is temporarily overloaded. Try again in a few seconds — your dream is saved.",
+      timeout:
+        "AI service took too long to respond. Try again — your dream is saved.",
       analyzeFailed: "Couldn't analyze the dream. Please try again.",
       rateLimit: "Gemini API rate limit reached. Wait a minute and try again.",
       authFailed: "Gemini API key error. Check server configuration.",
+    },
+    inAppBanner: {
+      message:
+        "Open in Safari (··· → Open in browser) so your dreams stay saved locally and voice input works smoothly.",
+      dismissAria: "Dismiss banner",
     },
   },
 };

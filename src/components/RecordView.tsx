@@ -34,7 +34,14 @@ export interface SubmitResult {
 }
 
 export interface ApiErrorState {
-  code: "NO_SPEECH" | "NETWORK_ERROR" | "RATE_LIMIT" | "AUTH_FAILED" | "GENERIC";
+  code:
+    | "NO_SPEECH"
+    | "NETWORK_ERROR"
+    | "SERVICE_UNAVAILABLE"
+    | "TIMEOUT"
+    | "RATE_LIMIT"
+    | "AUTH_FAILED"
+    | "GENERIC";
   fallbackMessage?: string;
   isRetryable: boolean;
   mode: "voice" | "text";
@@ -140,6 +147,10 @@ export function RecordView({
         return t.errors.noSpeech;
       case "NETWORK_ERROR":
         return t.errors.networkSaved;
+      case "SERVICE_UNAVAILABLE":
+        return t.errors.serviceUnavailable;
+      case "TIMEOUT":
+        return t.errors.timeout;
       case "RATE_LIMIT":
         return t.errors.rateLimit;
       case "AUTH_FAILED":

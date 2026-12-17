@@ -10,6 +10,7 @@ export interface RecordedAudio {
   mimeType: string;
   extension: string;
   durationSec: number;
+  idempotencyKey: string;
   autoStopped?: boolean;
 }
 
@@ -189,11 +190,18 @@ export function useAudioRecorder(options?: UseAudioRecorderOptions) {
             return;
           }
 
+          const idempotencyKey =
+            typeof crypto !== "undefined" &&
+            typeof crypto.randomUUID === "function"
+              ? `voice:${crypto.randomUUID()}`
+              : `voice:${Date.now()}_${blob.size}_${Math.random().toString(36).slice(2, 8)}`;
+
           resolve({
             blob,
             mimeType: effectiveMime,
             extension,
             durationSec: finalDuration,
+            idempotencyKey,
             autoStopped,
           });
         };

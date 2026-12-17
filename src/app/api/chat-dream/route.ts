@@ -1,11 +1,16 @@
-import { GoogleGenAI } from "@google/genai";
 import { NextRequest, NextResponse } from "next/server";
 import type { DreamAnalysis } from "@/types/dream";
+import {
+  classifyGeminiError,
+  DEFAULT_PRIMARY_MODEL,
+  generateContentWithFailover,
+  logGeminiEvent,
+} from "@/lib/gemini";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const ROUTE_NAME = "/api/chat-dream";
 const MAX_HISTORY_MESSAGES = 20;
 
 interface IncomingHistoryItem {
@@ -22,16 +27,12 @@ interface ChatDreamRequestBody {
 function buildDreamContext(dream: Partial<DreamAnalysis>): string {
   const symbolsText =
     Array.isArray(dream.symbols) && dream.symbols.length > 0
-      ? dream.symbols
-          .map((s) => `- ${s.name}: ${s.meaning}`)
-          .join("\n")
+      ? dream.symbols.map((s) => `- ${s.name}: ${s.meaning}`).join("\n")
       : "—";
 
   const archetypesText =
     Array.isArray(dream.archetypes) && dream.archetypes.length > 0
-      ? dream.archetypes
-          .map((a) => `- ${a.name}: ${a.explanation}`)
-          .join("\n")
+      ? dream.archetypes.map((a) => `- ${a.name}: ${a.explanation}`).join("\n")
       : "—";
 
   const questionsText =
@@ -73,9 +74,17 @@ ${buildDreamContext(dream)}`;
 }
 
 export async function POST(request: NextRequest) {
+  const startedAt = Date.now();
+
   try {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey || apiKey === "your_gemini_api_key_here") {
+      logGeminiEvent(ROUTE_NAME, "error", {
+        event: "chat_dream_error",
+        errorType: "MISSING_API_KEY",
+        status: 500,
+        durationMs: Date.now() - startedAt,
+      });
       return NextResponse.json(
         {
           error:
@@ -128,68 +137,87 @@ export async function POST(request: NextRequest) {
       },
     ];
 
-    const ai = new GoogleGenAI({ apiKey });
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
-      contents,
-      config: {
-        systemInstruction: buildSystemInstruction(dream),
-        temperature: 0.7,
-        maxOutputTokens: 420,
-      },
-    });
+    const { response, model, attempts, usedFallback } =
+      await generateContentWithFailover({
+        apiKey,
+        route: ROUTE_NAME,
+        contents,
+        inputMode: "chat",
+        config: {
+          systemInstruction: buildSystemInstruction(dream),
+          temperature: 0.7,
+          maxOutputTokens: 420,
+        },
+      });
 
     const reply = response.text?.trim();
     if (!reply) {
+      logGeminiEvent(ROUTE_NAME, "error", {
+        event: "chat_dream_error",
+        errorType: "EMPTY_RESPONSE",
+        status: 502,
+        model,
+        attempts,
+        durationMs: Date.now() - startedAt,
+      });
       return NextResponse.json(
         { error: "Модель повернула порожню відповідь. Спробуй ще раз." },
         { status: 502 }
       );
     }
 
-    return NextResponse.json({ reply }, { status: 200 });
+    const totalDurationMs = Date.now() - startedAt;
+
+    logGeminiEvent(ROUTE_NAME, "info", {
+      event: "chat_dream_success",
+      status: 200,
+      model,
+      usedFallback,
+      attempts,
+      durationMs: totalDurationMs,
+    });
+
+    return NextResponse.json(
+      { reply },
+      {
+        status: 200,
+        headers: {
+          "X-Gemini-Model": model,
+          "X-Gemini-Attempts": String(attempts),
+          "X-Gemini-Duration-Ms": String(totalDurationMs),
+        },
+      }
+    );
   } catch (error) {
-    console.error("[/api/chat-dream] Error:", error);
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Не вдалося отримати відповідь.";
+    const errMeta =
+      error && typeof error === "object"
+        ? (error as { _geminiModel?: string; _geminiAttempts?: number })
+        : {};
+    const failedModel = errMeta._geminiModel || DEFAULT_PRIMARY_MODEL;
+    const attempts = errMeta._geminiAttempts || 1;
+    const classified = classifyGeminiError(error, failedModel);
+    const durationMs = Date.now() - startedAt;
 
-    const isQuotaError =
-      message.includes("429") ||
-      message.toLowerCase().includes("quota") ||
-      message.toLowerCase().includes("resource_exhausted");
-
-    const isAuthError =
-      message.includes("401") ||
-      message.includes("403") ||
-      message.toLowerCase().includes("api key");
-
-    const isModelError =
-      message.includes("404") ||
-      message.toLowerCase().includes("not_found") ||
-      message.toLowerCase().includes("no longer available");
+    logGeminiEvent(ROUTE_NAME, "error", {
+      event: "chat_dream_error",
+      errorType: classified.errorType,
+      status: classified.httpStatus,
+      upstreamStatus: classified.upstreamStatus,
+      retryable: classified.retryable,
+      attempts,
+      model: failedModel,
+      durationMs,
+    });
 
     return NextResponse.json(
       {
-        error: isAuthError
-          ? "Невірний GEMINI_API_KEY. Перевір ключ у .env.local."
-          : isQuotaError
-            ? "Перевищено ліміт запитів Gemini API. Зачекай хвилину й спробуй знову."
-            : isModelError
-              ? `Модель ${GEMINI_MODEL} недоступна. Перевір GEMINI_MODEL.`
-              : "Не вдалося продовжити діалог. Спробуй ще раз.",
-        details: process.env.NODE_ENV === "development" ? message : undefined,
+        error:
+          classified.errorType === "UNKNOWN_ERROR"
+            ? "Не вдалося продовжити діалог. Спробуй ще раз."
+            : classified.userMessage,
+        code: classified.code,
       },
-      {
-        status: isAuthError
-          ? 401
-          : isQuotaError
-            ? 429
-            : isModelError
-              ? 404
-              : 500,
-      }
+      { status: classified.httpStatus }
     );
   }
 }

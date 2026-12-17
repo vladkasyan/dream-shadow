@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Lora } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { InAppBrowserBanner } from "@/components/InAppBrowserBanner";
 import { LanguageProvider } from "@/context/LanguageContext";
 import "./globals.css";
 
@@ -68,7 +69,10 @@ export default function RootLayout({
   return (
     <html lang="uk" className={`${inter.variable} ${lora.variable} dark`}>
       <body className="min-h-[100dvh] bg-[#09090B] font-sans text-zinc-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
-        <LanguageProvider>{children}</LanguageProvider>
+        <LanguageProvider>
+          <InAppBrowserBanner />
+          {children}
+        </LanguageProvider>
         <Analytics />
       </body>
     </html>

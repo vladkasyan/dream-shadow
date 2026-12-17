@@ -1,10 +1,18 @@
-import { GoogleGenAI, Type } from "@google/genai";
+import { Type } from "@google/genai";
 import { NextRequest, NextResponse } from "next/server";
 import type { DreamAnalysis } from "@/types/dream";
 import { detectDreamLanguage } from "@/lib/format";
+import {
+  classifyGeminiError,
+  DEFAULT_PRIMARY_MODEL,
+  generateContentWithFailover,
+  logGeminiEvent,
+} from "@/lib/gemini";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
+
+const ROUTE_NAME = "/api/analyze-dream";
 
 const SYSTEM_PROMPT = `Ти — досвідчений, приземлений аналітик сновидінь у традиції Карла Густава Юнга.
 
@@ -101,7 +109,6 @@ const RESPONSE_SCHEMA = {
 };
 
 const MAX_AUDIO_BYTES = 18 * 1024 * 1024; // 18 MB inline audio safety limit
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 function normalizeAudioMimeType(rawMime: string | undefined): string {
   const cleaned = (rawMime || "").split(";")[0].trim().toLowerCase();
@@ -136,8 +143,11 @@ function isSilentPlaceholder(transcript: string): boolean {
   const normalized = transcript.trim().toLowerCase();
   if (!normalized) return true;
 
-  // Match bracketed/parenthesized non-speech markers like [silence], (тиша), [noise]
-  if (/^[\[\(]\s*(silence|тиша|тишина|noise|шум|no speech|inaudible|музика|music|blank_audio)\s*[\]\)]$/i.test(normalized)) {
+  if (
+    /^[\[\(]\s*(silence|тиша|тишина|noise|шум|no speech|inaudible|музика|music|blank_audio)\s*[\]\)]$/i.test(
+      normalized
+    )
+  ) {
     return true;
   }
 
@@ -180,7 +190,6 @@ function repairJsonStrings(input: string): string {
       ) {
         result += "\\u";
       } else {
-        // Invalid escape sequence (e.g. \s or raw backslash in user path) -> escape the backslash
         result += `\\\\${ch}`;
       }
       escaping = false;
@@ -198,7 +207,6 @@ function repairJsonStrings(input: string): string {
       continue;
     }
 
-    // Escape raw unescaped control chars inside JSON string values
     if (code < 0x20) {
       if (ch === "\n") result += "\\n";
       else if (ch === "\r") result += "\\r";
@@ -214,7 +222,6 @@ function repairJsonStrings(input: string): string {
     result += "\\\\";
   }
 
-  // Remove accidental trailing commas before } or ]
   return result.replace(/,\s*([}\]])/g, "$1");
 }
 
@@ -307,21 +314,29 @@ function parseGeminiJson(rawText: string): DreamAnalysis {
 }
 
 export async function POST(request: NextRequest) {
+  const startedAt = Date.now();
+  let inputMode: "audio" | "text" = "text";
+
   try {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey || apiKey === "your_gemini_api_key_here") {
+      logGeminiEvent(ROUTE_NAME, "error", {
+        event: "analyze_dream_error",
+        errorType: "MISSING_API_KEY",
+        status: 500,
+        durationMs: Date.now() - startedAt,
+      });
       return NextResponse.json(
         {
           error:
             "Не знайдено GEMINI_API_KEY. Додай свій ключ Gemini API у файл .env.local та перезапусти сервер.",
+          code: "AUTH_FAILED",
         },
         { status: 500 }
       );
     }
 
-    const ai = new GoogleGenAI({ apiKey });
     const contentType = request.headers.get("content-type") || "";
-
     let audioFile: File | null = null;
     let dreamText = "";
     let explicitMimeType = "";
@@ -345,176 +360,219 @@ export async function POST(request: NextRequest) {
       const body = (await request.json()) as { text?: string };
       dreamText = typeof body.text === "string" ? body.text.trim() : "";
     } else {
+      logGeminiEvent(ROUTE_NAME, "warn", {
+        event: "analyze_dream_error",
+        errorType: "BAD_REQUEST",
+        status: 400,
+        durationMs: Date.now() - startedAt,
+      });
       return NextResponse.json(
-        { error: "Непідтримуваний формат запиту. Надішли аудіо або текст сну." },
+        {
+          error: "Непідтримуваний формат запиту. Надішли аудіо або текст сну.",
+          code: "BAD_REQUEST",
+        },
         { status: 400 }
       );
     }
 
     if (!audioFile && !dreamText) {
+      logGeminiEvent(ROUTE_NAME, "warn", {
+        event: "analyze_dream_error",
+        errorType: "BAD_REQUEST",
+        status: 400,
+        durationMs: Date.now() - startedAt,
+      });
       return NextResponse.json(
-        { error: "Порожній запит. Запиши сон голосом або введи текст." },
+        {
+          error: "Порожній запит. Запиши сон голосом або введи текст.",
+          code: "BAD_REQUEST",
+        },
         { status: 400 }
       );
     }
 
-    const runGenerate = async (temperature: number) => {
-      if (audioFile) {
-        const arrayBuffer = await audioFile.arrayBuffer();
-        const base64Audio = Buffer.from(arrayBuffer).toString("base64");
-        const mimeType = normalizeAudioMimeType(
-          explicitMimeType || audioFile.type
-        );
+    inputMode = audioFile ? "audio" : "text";
 
-        return ai.models.generateContent({
-          model: GEMINI_MODEL,
-          contents: [
-            {
-              role: "user",
-              parts: [
-                {
-                  inlineData: {
-                    mimeType,
-                    data: base64Audio,
-                  },
-                },
-                {
-                  text: "First, transcribe every spoken word from this audio into the 'transcript' field in its exact original spoken language without translating. Leave 'transcript' empty only if the audio is pure silence with zero recognizable words. Then complete the rest of the JSON analysis purely in that same language.",
-                },
-              ],
-            },
-          ],
-          config: {
-            systemInstruction: SYSTEM_PROMPT,
-            responseMimeType: "application/json",
-            responseSchema: RESPONSE_SCHEMA,
-            temperature,
-          },
-        });
-      }
-
-      return ai.models.generateContent({
-        model: GEMINI_MODEL,
-        contents: [
-          {
-            role: "user",
-            parts: [
-              {
-                text: dreamText,
-              },
-            ],
-          },
-        ],
-        config: {
-          systemInstruction: SYSTEM_PROMPT,
-          responseMimeType: "application/json",
-          responseSchema: RESPONSE_SCHEMA,
-          temperature,
-        },
-      });
-    };
+    let contents;
 
     if (audioFile) {
       if (audioFile.size === 0) {
+        logGeminiEvent(ROUTE_NAME, "warn", {
+          event: "analyze_dream_error",
+          errorType: "BAD_REQUEST",
+          status: 400,
+          inputMode,
+          durationMs: Date.now() - startedAt,
+        });
         return NextResponse.json(
-          { error: "Аудіозапис порожній. Спробуй записати ще раз." },
+          {
+            error: "Аудіозапис порожній. Спробуй записати ще раз.",
+            code: "BAD_REQUEST",
+          },
           { status: 400 }
         );
       }
 
       if (audioFile.size > MAX_AUDIO_BYTES) {
+        logGeminiEvent(ROUTE_NAME, "warn", {
+          event: "analyze_dream_error",
+          errorType: "PAYLOAD_TOO_LARGE",
+          status: 413,
+          inputMode,
+          audioBytes: audioFile.size,
+          durationMs: Date.now() - startedAt,
+        });
         return NextResponse.json(
-          { error: "Аудіофайл завеликий (ліміт ~18 МБ). Спробуй коротший запис." },
+          {
+            error:
+              "Аудіофайл завеликий (ліміт ~18 МБ). Спробуй коротший запис.",
+            code: "PAYLOAD_TOO_LARGE",
+          },
           { status: 413 }
         );
       }
+
+      const arrayBuffer = await audioFile.arrayBuffer();
+      const base64Audio = Buffer.from(arrayBuffer).toString("base64");
+      const normalizedMimeType = normalizeAudioMimeType(
+        explicitMimeType || audioFile.type
+      );
+
+      contents = [
+        {
+          role: "user",
+          parts: [
+            {
+              inlineData: {
+                mimeType: normalizedMimeType,
+                data: base64Audio,
+              },
+            },
+            {
+              text: "First, transcribe every spoken word from this audio into the 'transcript' field in its exact original spoken language without translating. Leave 'transcript' empty only if the audio is pure silence with zero recognizable words. Then complete the rest of the JSON analysis purely in that same language.",
+            },
+          ],
+        },
+      ];
+    } else {
+      contents = [
+        {
+          role: "user",
+          parts: [{ text: dreamText }],
+        },
+      ];
     }
 
-    let response = await runGenerate(0.7);
-    let rawText = response.text;
+    const { response, model, attempts, usedFallback } =
+      await generateContentWithFailover({
+        apiKey,
+        route: ROUTE_NAME,
+        contents,
+        inputMode,
+        config: {
+          systemInstruction: SYSTEM_PROMPT,
+          responseMimeType: "application/json",
+          responseSchema: RESPONSE_SCHEMA,
+          temperature: 0.7,
+        },
+      });
+
+    const rawText = response.text;
     if (!rawText) {
+      logGeminiEvent(ROUTE_NAME, "error", {
+        event: "analyze_dream_error",
+        errorType: "EMPTY_RESPONSE",
+        status: 502,
+        attempts,
+        inputMode,
+        model,
+        durationMs: Date.now() - startedAt,
+      });
       return NextResponse.json(
-        { error: "Модель повернула порожню відповідь. Спробуй ще раз." },
+        {
+          error: "Модель повернула порожню відповідь. Спробуй ще раз.",
+          code: "EMPTY_RESPONSE",
+        },
         { status: 502 }
       );
     }
 
-    let analysis: DreamAnalysis;
-    try {
-      analysis = parseGeminiJson(rawText);
-    } catch (parseErr) {
-      // One automatic low-temperature retry if Gemini produced malformed JSON on tricky quotes/slashes/emojis
-      console.warn(
-        "[/api/analyze-dream] Initial JSON parse failed, retrying at lower temperature:",
-        parseErr
+    const analysis = parseGeminiJson(rawText);
+
+    if (audioFile && isSilentPlaceholder(analysis.transcript)) {
+      logGeminiEvent(ROUTE_NAME, "info", {
+        event: "analyze_dream_no_speech",
+        errorType: "NO_SPEECH",
+        status: 422,
+        attempts,
+        inputMode,
+        model,
+        audioBytes: audioFile.size,
+        durationMs: Date.now() - startedAt,
+      });
+      return NextResponse.json(
+        {
+          error: "Не почув мови, спробуй ще раз",
+          code: "NO_SPEECH",
+        },
+        { status: 422 }
       );
-      response = await runGenerate(0.3);
-      rawText = response.text;
-      if (!rawText) {
-        throw parseErr;
-      }
-      analysis = parseGeminiJson(rawText);
-    }
-
-    if (audioFile) {
-      if (process.env.NODE_ENV === "development") {
-        console.log("[/api/analyze-dream] audio:", {
-          bytes: audioFile.size,
-          mimeType: normalizeAudioMimeType(explicitMimeType || audioFile.type),
-          transcriptPreview: analysis.transcript.slice(0, 80),
-        });
-      }
-
-      if (isSilentPlaceholder(analysis.transcript)) {
-        return NextResponse.json(
-          {
-            error: "Не почув мови, спробуй ще раз",
-            code: "NO_SPEECH",
-          },
-          { status: 422 }
-        );
-      }
     }
 
     if (!analysis.transcript && dreamText) {
       analysis.transcript = dreamText;
     }
 
-    return NextResponse.json(analysis, { status: 200 });
+    const totalDurationMs = Date.now() - startedAt;
+
+    logGeminiEvent(ROUTE_NAME, "info", {
+      event: "analyze_dream_success",
+      status: 200,
+      model,
+      usedFallback,
+      attempts,
+      inputMode,
+      durationMs: totalDurationMs,
+    });
+
+    return NextResponse.json(analysis, {
+      status: 200,
+      headers: {
+        "X-Analyze-Attempts": String(attempts),
+        "X-Analyze-Model": model,
+        "X-Analyze-Duration-Ms": String(totalDurationMs),
+      },
+    });
   } catch (error) {
-    console.error("[/api/analyze-dream] Error:", error);
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Сталася несподівана помилка під час аналізу сну.";
+    const errMeta =
+      error && typeof error === "object"
+        ? (error as { _geminiModel?: string; _geminiAttempts?: number })
+        : {};
+    const failedModel = errMeta._geminiModel || DEFAULT_PRIMARY_MODEL;
+    const attempts = errMeta._geminiAttempts || 1;
+    const classified = classifyGeminiError(error, failedModel);
+    const durationMs = Date.now() - startedAt;
 
-    const isQuotaError =
-      message.includes("429") ||
-      message.toLowerCase().includes("quota") ||
-      message.toLowerCase().includes("resource_exhausted");
-
-    const isAuthError =
-      message.includes("401") ||
-      message.includes("403") ||
-      message.toLowerCase().includes("api key");
-
-    const isModelError =
-      message.includes("404") ||
-      message.toLowerCase().includes("not_found") ||
-      message.toLowerCase().includes("no longer available");
+    logGeminiEvent(ROUTE_NAME, "error", {
+      event: "analyze_dream_error",
+      errorType: classified.errorType,
+      status: classified.httpStatus,
+      upstreamStatus: classified.upstreamStatus,
+      retryable: classified.retryable,
+      attempts,
+      inputMode,
+      model: failedModel,
+      durationMs,
+    });
 
     return NextResponse.json(
       {
-        error: isAuthError
-          ? "Невірний GEMINI_API_KEY. Перевір ключ у .env.local."
-          : isQuotaError
-            ? "Перевищено ліміт запитів Gemini API. Зачекай хвилину й спробуй знову."
-            : isModelError
-              ? `Модель ${GEMINI_MODEL} недоступна для цього ключа API. Вкажи актуальну модель у GEMINI_MODEL.`
-              : "Не вдалося розшифрувати сон. Перевір з'єднання та спробуй ще раз.",
-        details: process.env.NODE_ENV === "development" ? message : undefined,
+        error: classified.userMessage,
+        code: classified.code,
+        errorType: classified.errorType,
+        retryable: classified.retryable,
       },
-      { status: isAuthError ? 401 : isQuotaError ? 429 : isModelError ? 404 : 500 }
+      { status: classified.httpStatus }
     );
   }
 }

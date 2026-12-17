@@ -31,6 +31,8 @@ export interface DreamEntry extends DreamAnalysis {
   createdAt: string;
   inputMode: "voice" | "text";
   durationSec?: number;
+  idempotencyKey?: string;
+  contentFingerprint?: string;
   checkedQuestions: number[];
   messages: DreamChatMessage[];
 }

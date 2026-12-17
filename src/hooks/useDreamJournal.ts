@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { DreamAnalysis, DreamChatMessage, DreamEntry } from "@/types/dream";
+import { buildContentFingerprint, upsertDreamEntry } from "@/lib/dedupe";
 
 const STORAGE_KEY = "dream_shadow_entries_v1";
 
@@ -52,20 +53,29 @@ export function useDreamJournal() {
   const addDream = useCallback(
     (
       analysis: DreamAnalysis,
-      meta: { inputMode: "voice" | "text"; durationSec?: number }
+      meta: {
+        inputMode: "voice" | "text";
+        durationSec?: number;
+        idempotencyKey?: string;
+        sourceText?: string;
+      }
     ): DreamEntry => {
-      const entry: DreamEntry = {
+      const candidate: DreamEntry = {
         ...analysis,
         id: generateId(),
         createdAt: new Date().toISOString(),
         inputMode: meta.inputMode,
         durationSec: meta.durationSec,
+        idempotencyKey: meta.idempotencyKey,
+        contentFingerprint: buildContentFingerprint(
+          meta.sourceText || analysis.transcript
+        ),
         checkedQuestions: [],
         messages: [],
       };
-      const next = [entry, ...readFromStorage()];
-      persist(next);
-      return entry;
+      const { entries, saved } = upsertDreamEntry(readFromStorage(), candidate);
+      persist(entries);
+      return saved;
     },
     [persist]
   );
