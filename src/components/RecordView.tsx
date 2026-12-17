@@ -243,7 +243,7 @@ export function RecordView({
 
   const greetingTitle = greetingPeriod
     ? t.greetings[greetingPeriod]
-    : "Dream Shadow";
+    : t.greetings.morning;
 
   return (
     <div className="flex min-h-[100dvh] flex-col pt-safe pb-nav-safe">
@@ -276,9 +276,9 @@ export function RecordView({
       {isAnalyzing ? (
         <AnalyzingLoader mode={analyzingMode} />
       ) : (
-        <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-between px-6 py-2 sm:py-3 md:max-w-xl">
+        <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-6 py-4 sm:gap-8 sm:py-6 md:max-w-xl">
           {/* Greeting block */}
-          <section className="mt-2 text-center animate-fade-up sm:mt-3">
+          <section className="text-center animate-fade-up">
             <h1 className="font-serif text-3xl font-medium tracking-tight text-zinc-100">
               {isRecording ? t.record.listeningTitle : greetingTitle}
             </h1>
@@ -356,15 +356,15 @@ export function RecordView({
 
           {/* Core interaction zone */}
           {inputMode === "voice" ? (
-            <section className="my-auto flex flex-col items-center justify-center py-4 sm:py-5">
+            <section className="flex flex-col items-center justify-center py-1 sm:py-2">
               {/* Central pulsing record button */}
-              <div className="relative flex h-48 w-48 items-center justify-center sm:h-52 sm:w-52">
+              <div className="relative flex h-44 w-44 items-center justify-center sm:h-48 sm:w-48">
                 {/* Ambient aura reacting to live microphone loudness */}
                 <div
-                  className={`pointer-events-none absolute inset-4 rounded-full blur-3xl transition-transform duration-100 ${
+                  className={`pointer-events-none absolute inset-2 rounded-full blur-2xl transition-transform duration-100 ${
                     isRecording
-                      ? "bg-indigo-500/40"
-                      : "bg-indigo-500/15 animate-breathe"
+                      ? "bg-indigo-500/45"
+                      : "bg-[#818CF8]/25 animate-breathe"
                   }`}
                   style={
                     isRecording
@@ -391,12 +391,12 @@ export function RecordView({
                   </>
                 )}
 
-                {/* Subtle outer ring when idle */}
+                {/* Subtle outer halo ring when idle */}
                 <span
-                  className={`pointer-events-none absolute inset-6 rounded-full border transition-all duration-500 ${
+                  className={`pointer-events-none absolute inset-5 rounded-full border transition-all duration-500 ${
                     isRecording
-                      ? "scale-105 border-indigo-400/35"
-                      : "border-[#27272A]"
+                      ? "scale-105 border-indigo-400/45"
+                      : "border-[#818CF8]/25 shadow-[0_0_28px_rgba(129,140,248,0.16)]"
                   }`}
                 />
 
@@ -408,7 +408,7 @@ export function RecordView({
                   className={`group relative flex h-32 w-32 flex-col items-center justify-center rounded-full border transition-all duration-300 active:scale-95 sm:h-36 sm:w-36 ${
                     isRecording
                       ? "border-indigo-400/70 bg-gradient-to-b from-indigo-500/30 to-[#18181B] shadow-[0_0_55px_rgba(129,140,248,0.35)]"
-                      : "border-[#27272A] bg-gradient-to-b from-[#1F1F26] to-[#121216] shadow-[0_12px_40px_rgba(0,0,0,0.65)] hover:border-indigo-400/45 hover:shadow-[0_0_45px_rgba(129,140,248,0.18)]"
+                      : "border-[#818CF8]/35 bg-gradient-to-b from-[#23232E] to-[#13131A] shadow-[0_0_48px_rgba(129,140,248,0.22),0_12px_36px_rgba(0,0,0,0.65)] hover:border-[#818CF8]/60 hover:shadow-[0_0_58px_rgba(129,140,248,0.32)]"
                   } ${!isSupported ? "cursor-not-allowed opacity-50" : ""}`}
                 >
                   {isRecording ? (
@@ -417,15 +417,15 @@ export function RecordView({
                     </span>
                   ) : (
                     <Mic
-                      className="h-10 w-10 text-indigo-300 transition-transform duration-300 group-hover:scale-110 group-hover:text-indigo-200 sm:h-11 sm:w-11"
-                      strokeWidth={1.6}
+                      className="h-10 w-10 text-[#818CF8] transition-transform duration-300 group-hover:scale-110 group-hover:text-indigo-200 sm:h-11 sm:w-11"
+                      strokeWidth={1.65}
                     />
                   )}
                 </button>
               </div>
 
               {/* Timer, live audio level bars & controls */}
-              <div className="mt-1 flex min-h-[76px] flex-col items-center justify-start">
+              <div className="mt-3 flex min-h-[44px] flex-col items-center justify-start">
                 {isRecording ? (
                   <>
                     <div className="flex items-center gap-3">
@@ -482,7 +482,7 @@ export function RecordView({
               </div>
             </section>
           ) : (
-            <section className="my-auto py-3 animate-fade-up">
+            <section className="py-2 animate-fade-up">
               <form
                 onSubmit={handleTextSubmit}
                 className="space-y-3.5"

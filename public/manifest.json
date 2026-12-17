@@ -2,7 +2,7 @@
   "name": "Dream Shadow — AI-щоденник снів",
   "short_name": "Dream Shadow",
   "description": "Швидкий голосовий щоденник снів із юнгіанським психологічним розбором",
-  "start_url": "/",
+  "start_url": "/app",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#09090B",

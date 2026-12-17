@@ -169,15 +169,15 @@ export const TRANSLATIONS: Record<UiLang, Translations> = {
       archive: "Архів",
     },
     greetings: {
-      morning: "Доброго ранку",
-      afternoon: "Спокійного дня",
-      evening: "Тихого вечора",
-      night: "Глибокої ночі",
+      morning: "Що тобі снилося?",
+      afternoon: "Що тобі снилося?",
+      evening: "Що тобі снилося?",
+      night: "Що тобі снилося?",
     },
     record: {
       listeningTitle: "Слухаю тебе...",
       listeningSubtitle: "Говори вільно, не підбираючи слів — усе збережеться",
-      voiceSubtitle: "Нашепочи сон, поки він не розчинився",
+      voiceSubtitle: "Нашепочи його, поки він не розчинився",
       textSubtitle: "Занотуй образи, емоції та деталі, які запам’яталися",
       desktopTagline:
         "Не сонник із шаблонами, а розбір через твої образи та архетипи Юнга.",
@@ -335,15 +335,15 @@ export const TRANSLATIONS: Record<UiLang, Translations> = {
       archive: "Archive",
     },
     greetings: {
-      morning: "Good morning",
-      afternoon: "Calm afternoon",
-      evening: "Quiet evening",
-      night: "Deep night",
+      morning: "What did you dream?",
+      afternoon: "What did you dream?",
+      evening: "What did you dream?",
+      night: "What did you dream?",
     },
     record: {
       listeningTitle: "Listening...",
       listeningSubtitle: "Speak freely without filtering — everything will be captured",
-      voiceSubtitle: "Whisper your dream before it fades",
+      voiceSubtitle: "Whisper it before it fades",
       textSubtitle: "Jot down the images, emotions, and details you remember",
       desktopTagline:
         "Not a cliché dream dictionary — analysis through your own imagery and Jungian archetypes.",
