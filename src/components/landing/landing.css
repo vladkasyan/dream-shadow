@@ -1868,10 +1868,9 @@ section.ds-block {
   width: 92%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 20px;
-  border-radius: 26px;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 24px;
   background: linear-gradient(180deg, rgba(129, 140, 248, 0.18), rgba(99, 102, 241, 0.1));
   border: 1px solid rgba(129, 140, 248, 0.38);
   box-shadow:
@@ -1896,18 +1895,9 @@ section.ds-block {
     0 0 36px rgba(16, 185, 129, 0.16);
 }
 
-.ds-zip-pill-left {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+.ds-zip-pill-body {
   flex: 1;
   min-width: 0;
-}
-
-.ds-zip-pill-left > div {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
 }
 
 .ds-zip-ico-box {
@@ -1930,17 +1920,31 @@ section.ds-block {
   text-overflow: ellipsis;
 }
 
+.ds-zip-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+  min-height: 22px;
+}
+
 .ds-zip-sub {
-  margin-top: 2px;
+  margin-top: 0;
   font-size: 12.5px;
+  line-height: 1.2;
   color: var(--ds-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ds-zip-badge {
   flex: none;
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.1;
   font-weight: 700;
-  padding: 6px 14px;
+  padding: 4px 11px;
   border-radius: 999px;
   background: rgba(16, 185, 129, 0.24);
   border: 1px solid rgba(52, 211, 153, 0.45);
@@ -1959,19 +1963,16 @@ section.ds-block {
 
 @media (max-width: 520px) {
   .ds-bento-zip {
-    padding-top: 20px;
+    padding-top: 22px;
   }
   .ds-zip-files {
-    margin-bottom: 16px;
+    margin-bottom: 18px;
   }
   .ds-zip-archive-pill {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    padding: 14px 16px;
+    padding: 16px;
   }
-  .ds-zip-badge {
-    align-self: flex-end;
+  .ds-zip-name {
+    font-size: 15px;
   }
 }
 

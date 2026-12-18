@@ -230,26 +230,28 @@ export function BentoDetails() {
                   zipStep >= 1 && zipStep < 4 ? "is-catching" : ""
                 } ${zipStep >= 4 ? "is-complete" : ""}`}
               >
-                <div className="ds-zip-pill-left">
-                  <span className="ds-zip-ico-box">
-                    <FileArchive size={20} />
-                  </span>
-                  <div>
-                    <div className="ds-zip-name">dream-shadow-archive.zip</div>
-                    <div className="ds-zip-sub">
+                <span className="ds-zip-ico-box">
+                  <FileArchive size={20} />
+                </span>
+                <div className="ds-zip-pill-body">
+                  <div className="ds-zip-name">dream-shadow-archive.zip</div>
+                  <div className="ds-zip-meta-row">
+                    <span className="ds-zip-sub">
                       {zipStep >= 4
                         ? "3 файли запаковано"
                         : zipStep === 0
                           ? "Готуємо архів…"
                           : `Додано ${zipStep} з 3…`}
-                    </div>
+                    </span>
+                    <span
+                      className={`ds-zip-badge ${
+                        zipStep >= 4 ? "is-shown" : ""
+                      }`}
+                    >
+                      готово
+                    </span>
                   </div>
                 </div>
-                <span
-                  className={`ds-zip-badge ${zipStep >= 4 ? "is-shown" : ""}`}
-                >
-                  готово
-                </span>
               </div>
             </div>
             <div className="ds-bento-scrim" aria-hidden="true" />
