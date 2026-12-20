@@ -237,7 +237,10 @@ export function DreamCardView({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-md space-y-6 px-5 pt-6 pb-8 md:max-w-2xl md:px-6">
+      <main
+        data-clarity-mask="true"
+        className="mx-auto w-full max-w-md space-y-6 px-5 pt-6 pb-8 md:max-w-2xl md:px-6"
+      >
         {/* Title, date, mood badge */}
         <section className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -528,7 +531,10 @@ export function DreamCardView({
               >
                 {t.card.deleteModalTitle}
               </h2>
-              <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
+              <p
+                data-clarity-mask="true"
+                className="mt-1.5 text-xs leading-relaxed text-zinc-400"
+              >
                 {t.card.deleteModalBody(dream.title)}
               </p>
               <div className="mt-5 flex items-center justify-end gap-2">

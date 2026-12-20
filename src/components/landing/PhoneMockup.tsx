@@ -299,6 +299,7 @@ export function PhoneMockup({ phoneRef, glintRef }: PhoneMockupProps) {
               <div className="ds-phone-text-box">
                 <textarea
                   className="ds-phone-textarea"
+                  data-clarity-mask="true"
                   value={draftText}
                   onChange={(e) => setDraftText(e.target.value)}
                   placeholder={TEXT_PLACEHOLDER}

@@ -234,7 +234,11 @@ export function DreamChat({
   };
 
   return (
-    <section ref={containerRef} className="scroll-mb-24 space-y-3">
+    <section
+      ref={containerRef}
+      data-clarity-mask="true"
+      className="scroll-mb-24 space-y-3"
+    >
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2">
           <MessageCircle
@@ -327,6 +331,7 @@ export function DreamChat({
           <textarea
             ref={textareaRef}
             id={`dream-chat-input-${dream.id}`}
+            data-clarity-mask="true"
             rows={1}
             value={input}
             disabled={isSending}

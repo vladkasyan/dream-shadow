@@ -356,7 +356,10 @@ export function RecordView({
 
           {/* Core interaction zone */}
           {inputMode === "voice" ? (
-            <section className="flex flex-col items-center justify-center py-1 sm:py-2">
+            <section
+              data-clarity-mask="true"
+              className="flex flex-col items-center justify-center py-1 sm:py-2"
+            >
               {/* Central pulsing record button */}
               <div className="relative flex h-44 w-44 items-center justify-center sm:h-48 sm:w-48">
                 {/* Ambient aura reacting to live microphone loudness */}
@@ -482,7 +485,10 @@ export function RecordView({
               </div>
             </section>
           ) : (
-            <section className="py-2 animate-fade-up">
+            <section
+              data-clarity-mask="true"
+              className="py-2 animate-fade-up"
+            >
               <form
                 onSubmit={handleTextSubmit}
                 className="space-y-3.5"
@@ -501,6 +507,7 @@ export function RecordView({
                   <textarea
                     ref={textareaRef}
                     id="dream-textarea"
+                    data-clarity-mask="true"
                     rows={6}
                     value={dreamText}
                     onChange={(e) => {

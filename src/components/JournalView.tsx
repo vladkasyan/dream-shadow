@@ -224,7 +224,10 @@ export function JournalView({
 
         {/* Patterns block (only when 3+ dreams saved) */}
         {isLoaded && patterns && (
-          <section className="mt-4 rounded-2xl border border-[#27272A] bg-gradient-to-br from-[#18181B] via-[#18181B] to-indigo-950/25 p-4 animate-fade-up">
+          <section
+            data-clarity-mask="true"
+            className="mt-4 rounded-2xl border border-[#27272A] bg-gradient-to-br from-[#18181B] via-[#18181B] to-indigo-950/25 p-4 animate-fade-up"
+          >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <Sparkles className="h-3.5 w-3.5 text-amber-400" />
@@ -359,6 +362,7 @@ export function JournalView({
             <input
               type="text"
               inputMode="search"
+              data-clarity-mask="true"
               enterKeyHint="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -379,7 +383,7 @@ export function JournalView({
         )}
 
         {/* Dream list or empty states */}
-        <section className="mt-4 space-y-3">
+        <section data-clarity-mask="true" className="mt-4 space-y-3">
           {!isLoaded ? (
             <div className="space-y-3">
               {[0, 1, 2].map((skeleton) => (
