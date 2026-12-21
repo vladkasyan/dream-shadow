@@ -5,6 +5,8 @@ import { detectDreamLanguage, type DreamLang } from "./format";
 interface ExportLabels {
   date: string;
   mood: string;
+  archiveTitle: string;
+  archiveSummary: string;
   transcriptVoice: string;
   transcriptText: string;
   subconsciousMessage: string;
@@ -21,6 +23,8 @@ const LABELS: Record<DreamLang, ExportLabels> = {
   uk: {
     date: "Дата",
     mood: "Настрій",
+    archiveTitle: "Сюжет",
+    archiveSummary: "Короткий переказ",
     transcriptVoice: "Розшифровка сну",
     transcriptText: "Твій сон",
     subconsciousMessage: "Послання підсвідомого",
@@ -35,6 +39,8 @@ const LABELS: Record<DreamLang, ExportLabels> = {
   ru: {
     date: "Дата",
     mood: "Настроение",
+    archiveTitle: "Сюжет",
+    archiveSummary: "Краткий пересказ",
     transcriptVoice: "Расшифровка сна",
     transcriptText: "Твой сон",
     subconsciousMessage: "Послание подсознания",
@@ -49,6 +55,8 @@ const LABELS: Record<DreamLang, ExportLabels> = {
   pl: {
     date: "Data",
     mood: "Nastrój",
+    archiveTitle: "Fabuła",
+    archiveSummary: "Krótkie streszczenie",
     transcriptVoice: "Transkrypcja snu",
     transcriptText: "Twój sen",
     subconsciousMessage: "Przesłanie podświadomości",
@@ -63,6 +71,8 @@ const LABELS: Record<DreamLang, ExportLabels> = {
   en: {
     date: "Date",
     mood: "Mood",
+    archiveTitle: "Plot",
+    archiveSummary: "Short Summary",
     transcriptVoice: "Dream Transcript",
     transcriptText: "Your Dream",
     subconsciousMessage: "Subconscious Message",
@@ -90,7 +100,7 @@ export function resolveDreamLanguage(
     return explicit;
   }
   return detectDreamLanguage(
-    `${dream.title} ${dream.transcript} ${dream.subconscious_message}`,
+    `${dream.title} ${dream.archiveTitle || ""} ${dream.archiveSummary || ""} ${dream.transcript} ${dream.subconscious_message}`,
     fallback
   );
 }
@@ -159,6 +169,14 @@ export function formatDreamAsMarkdown(dream: DreamEntry): string {
   lines.push(`- **${t.date}:** ${formattedDate}`);
   if (dream.mood) {
     lines.push(`- **${t.mood}:** ${dream.mood}`);
+  }
+  const archiveTitle = dream.archiveTitle?.trim();
+  const archiveSummary = dream.archiveSummary?.trim();
+  if (archiveTitle) {
+    lines.push(`- **${t.archiveTitle}:** ${archiveTitle}`);
+  }
+  if (archiveSummary) {
+    lines.push(`- **${t.archiveSummary}:** ${archiveSummary}`);
   }
 
   if (dream.transcript) {

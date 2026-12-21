@@ -95,6 +95,32 @@ function computeDreamPatterns(dreams: DreamEntry[]): DreamPatterns {
   };
 }
 
+function getArchiveCardTitle(dream: DreamEntry): string {
+  const custom = dream.archiveTitle?.trim();
+  return custom || dream.title;
+}
+
+function getArchiveCardSummary(dream: DreamEntry): string {
+  const custom = dream.archiveSummary?.trim();
+  if (custom) return custom;
+
+  const cleaned = (dream.transcript || "").replace(/\s+/g, " ").trim();
+  if (!cleaned) return "";
+
+  const firstSentenceMatch = cleaned.match(/^(.+?[.!?…])(?:\s|$)/);
+  const candidate = firstSentenceMatch ? firstSentenceMatch[1].trim() : cleaned;
+  const maxLen = 150;
+
+  if (candidate.length <= maxLen) {
+    return candidate;
+  }
+
+  const sliced = candidate.slice(0, maxLen);
+  const lastSpace = sliced.lastIndexOf(" ");
+  const cut = lastSpace > 60 ? sliced.slice(0, lastSpace) : sliced;
+  return `${cut.replace(/[,;:\s]+$/, "")}…`;
+}
+
 export function JournalView({
   dreams,
   isLoaded,
@@ -117,6 +143,12 @@ export function JournalView({
 
     return dreams.filter((dream) => {
       const inTitle = dream.title.toLowerCase().includes(q);
+      const inArchiveTitle = (dream.archiveTitle || "")
+        .toLowerCase()
+        .includes(q);
+      const inArchiveSummary = (dream.archiveSummary || "")
+        .toLowerCase()
+        .includes(q);
       const inMood = dream.mood.toLowerCase().includes(q);
       const inTranscript = dream.transcript.toLowerCase().includes(q);
       const inMessage = dream.subconscious_message.toLowerCase().includes(q);
@@ -133,6 +165,8 @@ export function JournalView({
 
       return (
         inTitle ||
+        inArchiveTitle ||
+        inArchiveSummary ||
         inMood ||
         inTranscript ||
         inMessage ||
@@ -427,51 +461,73 @@ export function JournalView({
               </button>
             </div>
           ) : (
-            filteredDreams.map((dream) => (
-              <button
-                key={dream.id}
-                type="button"
-                onClick={() => onSelectDream(dream.id)}
-                className="group block w-full rounded-2xl border border-[#27272A] bg-[#18181B] p-4 text-left transition hover:border-indigo-400/35 hover:bg-[#1C1C21] active:scale-[0.99]"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[11px] text-zinc-500">
-                      {formatDreamDate(dream.createdAt, lang)}
-                    </p>
-                    <h2 className="mt-1 truncate font-serif text-base font-medium text-zinc-100 group-hover:text-indigo-200">
-                      {dream.title}
-                    </h2>
+            filteredDreams.map((dream) => {
+              const cardTitle = getArchiveCardTitle(dream);
+              const cardSummary = getArchiveCardSummary(dream);
+              const primaryArchetype =
+                Array.isArray(dream.archetypes) && dream.archetypes[0]?.name
+                  ? dream.archetypes[0]
+                  : null;
+              const symbols = Array.isArray(dream.symbols) ? dream.symbols : [];
+              const visibleSymbols = symbols.slice(0, 2);
+              const hiddenSymbolsCount = symbols.length - visibleSymbols.length;
+
+              return (
+                <button
+                  key={dream.id}
+                  type="button"
+                  onClick={() => onSelectDream(dream.id)}
+                  className="group block w-full rounded-2xl border border-[#27272A] bg-[#18181B] p-4 text-left transition hover:border-indigo-400/35 hover:bg-[#1C1C21] active:scale-[0.99]"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11px] text-zinc-500">
+                        {formatDreamDate(dream.createdAt, lang)}
+                      </p>
+                      <h2 className="mt-1 truncate font-serif text-base font-medium text-zinc-100 group-hover:text-indigo-200">
+                        {cardTitle}
+                      </h2>
+                    </div>
+                    <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-zinc-600 transition group-hover:translate-x-0.5 group-hover:text-indigo-300" />
                   </div>
-                  <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-zinc-600 transition group-hover:translate-x-0.5 group-hover:text-indigo-300" />
-                </div>
 
-                {dream.subconscious_message && (
-                  <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-zinc-400">
-                    {dream.subconscious_message}
-                  </p>
-                )}
-
-                <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center rounded-full border border-indigo-400/20 bg-indigo-500/10 px-2.5 py-0.5 text-[11px] font-medium text-indigo-300">
-                    {dream.mood}
-                  </span>
-                  {dream.archetypes.slice(0, 2).map((archetype, idx) => (
-                    <span
-                      key={`${archetype.name}-${idx}`}
-                      className="inline-flex items-center rounded-full border border-amber-400/20 bg-amber-500/10 px-2.5 py-0.5 text-[11px] text-amber-300/90"
-                    >
-                      {archetype.name}
-                    </span>
-                  ))}
-                  {dream.archetypes.length > 2 && (
-                    <span className="text-[11px] text-zinc-500">
-                      +{dream.archetypes.length - 2}
-                    </span>
+                  {cardSummary && (
+                    <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-zinc-400">
+                      {cardSummary}
+                    </p>
                   )}
-                </div>
-              </button>
-            ))
+
+                  {(primaryArchetype || visibleSymbols.length > 0) && (
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                      {primaryArchetype && (
+                        <span
+                          title={primaryArchetype.name}
+                          className="inline-flex max-w-full min-w-0 items-center rounded-full border border-amber-400/20 bg-amber-500/10 px-2.5 py-0.5 text-[11px] text-amber-300/90"
+                        >
+                          <span className="truncate">
+                            {primaryArchetype.name}
+                          </span>
+                        </span>
+                      )}
+                      {visibleSymbols.map((symbol, idx) => (
+                        <span
+                          key={`${symbol.name}-${idx}`}
+                          title={symbol.name}
+                          className="inline-flex max-w-full min-w-0 items-center rounded-full border border-indigo-400/20 bg-indigo-500/10 px-2.5 py-0.5 text-[11px] text-indigo-300"
+                        >
+                          <span className="truncate">{symbol.name}</span>
+                        </span>
+                      ))}
+                      {hiddenSymbolsCount > 0 && (
+                        <span className="text-[11px] text-zinc-500">
+                          +{hiddenSymbolsCount}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </button>
+              );
+            })
           )}
         </section>
 

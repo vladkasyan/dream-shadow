@@ -18,7 +18,7 @@ const SYSTEM_PROMPT = `Ти — досвідчений, приземлений �
 
 КРИТИЧНЕ ПРАВИЛО МОВИ, СТИЛЮ ТА ЧИСТОТИ:
 Визнач мову, якою користувач розповів сон (аудіо або текст — наприклад, українська, російська, англійська, польська), і запиши її 2-літерний ISO-код у поле \`language\` (\`uk\`, \`ru\`, \`en\`, \`pl\` тощо).
-І поле \`transcript\`, і ВСІ інші поля JSON (\`title\`, \`mood\`, \`symbols\`, \`archetypes\`, \`subconscious_message\`, \`reflection_questions\`) пиши ВИКЛЮЧНО ТІЄЮ САМОЮ МОВОЮ.
+І поле \`transcript\`, і ВСІ інші поля JSON (\`title\`, \`archiveTitle\`, \`archiveSummary\`, \`mood\`, \`symbols\`, \`archetypes\`, \`subconscious_message\`, \`reflection_questions\`) пиши ВИКЛЮЧНО ТІЄЮ САМОЮ МОВОЮ.
 ПЕРЕКЛАДАТИ сон або розбір на іншу мову КАТЕГОРИЧНО ЗАБОРОНЕНО.
 КАТЕГОРИЧНО ЗАБОРОНЕНО змішувати мови в межах однієї відповіді: жодних іншомовних вкраплень, кальок чи суржику (наприклад, в українському розборі заборонено писати російські слова на кшталт «силуэт», «наблюдатель», «вокруг»).
 Уважно перевіряй орфографію та граматику — жодних одруківок чи спотворених слів (на кшталт «сексуальшні»).
@@ -33,6 +33,10 @@ const SYSTEM_PROMPT = `Ти — досвідчений, приземлений �
 3. Архетипи (\`archetypes\`): називай лише ті, які реально проявилися (Тінь, Персона, Аніма/Анімус, Самість, Трікстер тощо), і коротко, простою мовою пояснюй, через який саме образ.
 4. Питання для рефлексії (\`reflection_questions\`): роби їх простими, життєвими й приземленими, щоб людина могла відповісти собі за 5 секунд. Уникай важкої філософії та термінів на кшталт «інтеграція Тіні» — питай про реальні відчуття, ситуації та вибори в житті.
 5. Уникай гендерних дієслів у минулому часі, якщо стать користувача прямо не зрозуміла з тексту.
+6. Заголовки й опис для архіву (\`archiveTitle\`, \`archiveSummary\`):
+   - \`archiveTitle\`: короткий конкретний переказ сюжету сну, 3–7 слів, простими словами, БЕЗ тлумачень, метафор, пафосу й назв архетипів. Приклади: «Ліфт застряг перед співбесідою», «Метро їде не в те місто», «Замкнені двері в бабусиній хаті». ЗАБОРОНЕНО писати абстракції на кшталт «Послання підсвідомого», «Шлях до себе», «Змінений звичний шлях».
+   - \`archiveSummary\`: рівно одне речення, що саме відбувалось у сні, простими словами, БЕЗ інтерпретації й психологічних термінів. Приклад: «Їхав на співбесіду, ліфт зупинився між поверхами, двері не відкривались.»
+   - Мова \`archiveTitle\` та \`archiveSummary\` — строго мова сну, без суржику чи кальок.
 
 ФОРМАТ ВІДПОВІДІ:
 Повертай ВИКЛЮЧНО валідний JSON без markdown-обгорток (\`\`\`json) за такою структурою:
@@ -40,6 +44,8 @@ const SYSTEM_PROMPT = `Ти — досвідчений, приземлений �
   "transcript": "Точний, відредагований від слів-паразитів текст сну МОВОЮ ОРИГІНАЛУ",
   "language": "uk",
   "title": "Коротка атмосферна назва сну (3-5 слів)",
+  "archiveTitle": "Конкретний переказ сюжету сну (3-7 слів, без метафор і тлумачень)",
+  "archiveSummary": "Одне речення простими словами: що відбувалось у сні, без інтерпретації.",
   "mood": "Основна емоція сну (1-2 слова)",
   "symbols": [
     {
@@ -67,6 +73,8 @@ const RESPONSE_SCHEMA = {
     transcript: { type: Type.STRING },
     language: { type: Type.STRING },
     title: { type: Type.STRING },
+    archiveTitle: { type: Type.STRING },
+    archiveSummary: { type: Type.STRING },
     mood: { type: Type.STRING },
     symbols: {
       type: Type.ARRAY,
@@ -100,6 +108,8 @@ const RESPONSE_SCHEMA = {
     "transcript",
     "language",
     "title",
+    "archiveTitle",
+    "archiveSummary",
     "mood",
     "symbols",
     "archetypes",
@@ -270,12 +280,21 @@ function parseGeminiJson(rawText: string): DreamAnalysis {
         `${transcript} ${parsed.title || ""} ${parsed.subconscious_message || ""}`
       );
 
+  const archiveTitle =
+    typeof parsed.archiveTitle === "string" ? parsed.archiveTitle.trim() : "";
+  const archiveSummary =
+    typeof parsed.archiveSummary === "string"
+      ? parsed.archiveSummary.trim()
+      : "";
+
   return {
     language,
     title:
       typeof parsed.title === "string" && parsed.title.trim()
         ? parsed.title.trim()
         : "Без назви",
+    ...(archiveTitle ? { archiveTitle } : {}),
+    ...(archiveSummary ? { archiveSummary } : {}),
     transcript,
     mood:
       typeof parsed.mood === "string" && parsed.mood.trim()

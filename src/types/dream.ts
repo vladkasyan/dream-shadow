@@ -11,6 +11,8 @@ export interface DreamArchetype {
 export interface DreamAnalysis {
   language?: string;
   title: string;
+  archiveTitle?: string;
+  archiveSummary?: string;
   transcript: string;
   mood: string;
   symbols: DreamSymbol[];
